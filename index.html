@@ -206,10 +206,10 @@ details.config-group>summary{font-weight:800;color:#176b3a;cursor:pointer}
 <esp-web-install-button manifest="manifest-catalogo2-18-preservar.json"><button slot="activate">ATUALIZAR — PRESERVAR DADOS</button></esp-web-install-button>
 <details class="config-group">
 <summary>Supervisório M79 · ESP32 clássico</summary>
-<p class="smallnote">A Saída 1 deste perfil usa GPIO26, ativo em nível alto. Antes de atualizar, confira se o pino está livre e mantenha a carga desconectada. Depois, pareie a placa no Monitor SENS.</p>
-<esp-web-install-button manifest="manifest-supervisorio-m79.json"><button slot="activate">ATUALIZAR PARA SUPERVISÓRIO</button></esp-web-install-button>
-<esp-web-install-button manifest="manifest-supervisorio-m79-recuperar.json"><button slot="activate">RECUPERAR BOOT DO SUPERVISÓRIO</button></esp-web-install-button>
-<p class="smallnote">Para recuperar de “invalid header”, use Recuperar boot e deixe “Erase device” desmarcado. A recuperação grava bootloader, partições e firmware em endereços separados, preservando os setores de configuração que ainda existirem.</p>
+<p class="smallnote">O firmware de instalação já inclui o Supervisório. Para vincular automaticamente uma placa, abra o Gravador pelo menu SENS → Supervisório → Abrir Gravador vinculado, na planilha.</p>
+<p class="smallnote">A Saída 1 usa GPIO26, ativo em nível alto, quando o pino estiver livre. A carga só pode ser acionada depois da habilitação de uma regra na plataforma.</p>
+<esp-web-install-button manifest="manifest-supervisorio-m79-recuperar.json"><button slot="activate">RECUPERAR BOOT</button></esp-web-install-button>
+<p class="smallnote">Para recuperar de “invalid header”, use Recuperar boot e deixe “Erase device” desmarcado.</p>
 </details>
 <div style="margin-top:8px;font-size:.88rem;line-height:1.35">
   <strong>ATUALIZAR — PRESERVAR DADOS:</strong> mantém NVS/identidade do equipamento
@@ -257,15 +257,7 @@ details.config-group>summary{font-weight:800;color:#176b3a;cursor:pointer}
 <button id="monitorClear">LIMPAR</button>
 <label><input type="checkbox" id="monitorShowDisabled"> Mostrar desativados</label>
 </div>
-<details class="config-group">
-<summary>Parear Supervisório M79</summary>
-<p class="smallnote">Abra o Monitor USB do equipamento e cole a chave gerada para o mesmo serial em SENS → Supervisório → Gerar chave do ESP32.</p>
-<div class="actions">
-<label>Chave do ESP32 <input id="supervisorKey" type="password" maxlength="64" autocomplete="off" spellcheck="false"></label>
-<button type="button" id="supervisorPair">PAREAR SUPERVISÓRIO</button>
-</div>
-<div id="supervisorStatus" class="status" role="status">Aguardando chave.</div>
-</details>
+
 <div id="monitorStatus" class="status">Monitor liberado. Clique em ABRIR MONITOR quando quiser diagnosticar o SENS.</div>
 <details class="config-group" id="mqMonitor" hidden>
 <summary>Ajuste básico · Família MQ</summary>
@@ -308,6 +300,18 @@ const $=id=>document.getElementById(id);
 let improv=null, port=null;
 let monitorPort=null, monitorReader=null, monitorRunning=false;
 
+function readEnrollment(){
+  if(!location.hash.startsWith("#sens="))return null;
+  try{
+    const data=JSON.parse(decodeURIComponent(location.hash.slice(6)));
+    if(typeof data.web==="string"&&/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(data.web)&&
+      /^[a-f0-9]{64}$/.test(data.token))return data;
+  }catch(_){}
+  return null;
+}
+let enrollment=readEnrollment();
+
+
 
 class SensConfigSerial15B {
   constructor(port, log=()=>{}){
@@ -341,7 +345,7 @@ class SensConfigSerial15B {
         let n;
         while((n=this.buf.indexOf("\n"))>=0){
           const line=this.buf.slice(0,n).replace(/\r$/,''); this.buf=this.buf.slice(n+1);
-          if(line.startsWith("SENS15D|")) this.onLine(line);
+          if(line.startsWith("SENS15D|")||line.startsWith("SENSSUP|")) this.onLine(line);
         }
       }
     }catch(e){if(this.running)this.log("Serial 15B encerrada: "+e);}
@@ -1976,6 +1980,18 @@ $("apply").onclick=async()=>{
     serialTx=new SensConfigSerial15B(port,console.log);
     await serialTx.open();
     const tx=await runFullConfigTransactionSerial(c,verifyName,verifySerial,serialTx,capability.tsl2561==="1",capability.aquatic==="1");
+    let linked=false;
+    if(enrollment&&c.platformUrl.replace(/\/$/,"")===enrollment.web){
+      setStatus("cfgstatus","Vinculando o equipamento à plataforma...");
+      linked=await serialTx.expect("@SENSSUP|KEY|"+enrollment.token,row=>{
+        if(row.startsWith("SENSSUP|OK|"))return true;
+        if(row.startsWith("SENSSUP|ERR|"))return false;
+      },8000).catch(()=>false);
+      if(linked){
+        enrollment=null;
+        history.replaceState(null,"",location.pathname+location.search);
+      }
+    }
     await serialTx.close();
 
     // Espelho da configuração confirmada pelo COMMIT/fingerprint.
@@ -1994,6 +2010,7 @@ $("apply").onclick=async()=>{
 ✓ Snapshot relido da NVS.
 ✓ Fingerprint: ${tx.fp}
 ✓ CONFIGURAÇÃO SENS GRAVADA.
+${linked?"✓ Vínculo enviado ao ESP32. A plataforma confirma quando o equipamento se conectar.":enrollment?"Vínculo do Supervisório pendente. Confirme a URL da planilha e o firmware atual.":""}
 
 Etapa 3 concluída. Configure o Wi‑Fi na Etapa 4, se necessário, e REINICIE o ESP32 para ativar as instâncias e os GPIOs salvos. A aquisição customizada permanece suspensa até reiniciar.`,"ok");
     improv=null;
@@ -2059,52 +2076,6 @@ $("connect").onclick=async()=>{
 };
 
 
-let supervisorReply=null;
-function readSupervisorReply(text){
-  if(!supervisorReply)return;
-  supervisorReply.buffer=(supervisorReply.buffer+text).slice(-2048);
-  const reply=supervisorReply.buffer.match(/(?:^|[\r\n])SENSSUP\|(OK|ERR)\|[^\r\n]+[\r\n]/);
-  if(reply)supervisorReply.finish(reply[1]==="OK");
-}
-$("supervisorPair").onclick=async()=>{
-  const field=$("supervisorKey"),button=$("supervisorPair");
-  const key=field.value.trim();
-  if(!/^[a-f0-9]{64}$/.test(key)){
-    setStatus("supervisorStatus","Cole a chave de 64 caracteres gerada pela M79.","warn");
-    return;
-  }
-  if(!monitorRunning||!monitorPort?.writable){
-    setStatus("supervisorStatus","Abra o Monitor SENS na porta USB do equipamento.","warn");
-    return;
-  }
-  button.disabled=true;
-  field.value="";
-  let writer;
-  const confirmation=new Promise(resolve=>{
-    const timer=setTimeout(()=>supervisorReply?.finish(null),8000);
-    supervisorReply={buffer:"",finish(result){
-      clearTimeout(timer);
-      supervisorReply=null;
-      resolve(result);
-    }};
-  });
-  try{
-    setStatus("supervisorStatus","Enviando a chave pelo USB...");
-    writer=monitorPort.writable.getWriter();
-    try{await writer.write(new TextEncoder().encode("@SENSSUP|KEY|"+key+"\n"));}
-    finally{writer.releaseLock();}
-    const result=await confirmation;
-    if(result===true)setStatus("supervisorStatus","Chave gravada. O ESP32 vai reiniciar. Configure o controle na M79.","ok");
-    else if(result===false)setStatus("supervisorStatus","O ESP32 recusou o pareamento. Confira o firmware e a chave.","err");
-    else setStatus("supervisorStatus","Sem confirmação do ESP32. Confira o firmware e a conexão USB.","warn");
-  }catch(_){
-    supervisorReply?.finish(null);
-    setStatus("supervisorStatus","Não foi possível enviar a chave pela porta USB.","err");
-  }finally{
-    button.disabled=false;
-  }
-};
-
 $("monitorOpen").onclick=async()=>{
   if(monitorRunning) return;
   try{
@@ -2136,7 +2107,7 @@ $("monitorOpen").onclick=async()=>{
       while(monitorRunning){
         const {value,done}=await reader.read();
         if(done) break;
-        if(value){readSupervisorReply(value);appendMonitor(value);}
+        if(value)appendMonitor(value);
       }
     }catch(e){
       if(monitorRunning) setStatus("monitorStatus","Monitor interrompido: "+e.message,"warn");
@@ -2345,6 +2316,10 @@ const c=getSaved();
 updateCatalogStates();
 if(c){restoreFull(c);setStatus("saved",`Guardado nesta versão do Installer:\nNome: ${c.name}\nSerial: ${c.serial}\nPapel: ${c.role||"NORMAL"}\nIntervalo: ${c.sendSec||60}s`,"ok");}
 else{setStatus("saved","Nova versão: nenhum preenchimento anterior foi importado. Configure este equipamento e clique em GUARDAR CONFIGURAÇÃO.");}
+if(enrollment){
+  $("platformUrl").value=enrollment.web;
+  setStatus("saved","Gravador vinculado à plataforma. O vínculo será enviado junto com a configuração.","ok");
+}
 renderYFInstances();renderMQInstances();renderDhtInstances();refreshYFCatalogUI();
 Array.from({length:8},(_,i)=>i).forEach(i=>$(`g${i}_if`).dispatchEvent(new Event("change")));
 installWiringHelp();

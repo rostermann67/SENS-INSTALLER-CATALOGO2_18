@@ -1,6 +1,6 @@
 {
   "name": "SENS Supervisório M79",
-  "version": "CATÁLOGO2.18 · Supervisório M79",
+  "version": "SENS NEXT CATÁLOGO2.18 · M79",
   "new_install_prompt_erase": true,
   "new_install_improv_wait_time": 0,
   "builds": [
@@ -20,7 +20,7 @@
           "offset": 57344
         },
         {
-          "path": "firmware-supervisorio-m79/firmware.ino.bin",
+          "path": "firmware-normal-m79/firmware.ino.bin",
           "offset": 65536
         }
       ],
