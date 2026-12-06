@@ -204,6 +204,11 @@ details.config-group>summary{font-weight:800;color:#176b3a;cursor:pointer}
 <div class="actions">
 <esp-web-install-button manifest="manifest-catalogo2-18-do-zero.json"><button slot="activate">INSTALAR SENS DO ZERO</button></esp-web-install-button>
 <esp-web-install-button manifest="manifest-catalogo2-18-preservar.json"><button slot="activate">ATUALIZAR — PRESERVAR DADOS</button></esp-web-install-button>
+<details class="config-group">
+<summary>Supervisório M79 · ESP32 clássico</summary>
+<p class="smallnote">A Saída 1 deste perfil usa GPIO26, ativo em nível alto. Antes de atualizar, confira se o pino está livre e mantenha a carga desconectada. Depois, pareie a placa no Monitor SENS.</p>
+<esp-web-install-button manifest="manifest-supervisorio-m79.json"><button slot="activate">ATUALIZAR PARA SUPERVISÓRIO</button></esp-web-install-button>
+</details>
 <div style="margin-top:8px;font-size:.88rem;line-height:1.35">
   <strong>ATUALIZAR — PRESERVAR DADOS:</strong> mantém NVS/identidade do equipamento
   (Epoch, próximo Seq e configurações). Se o gravador apresentar uma opção de apagar
@@ -250,6 +255,15 @@ details.config-group>summary{font-weight:800;color:#176b3a;cursor:pointer}
 <button id="monitorClear">LIMPAR</button>
 <label><input type="checkbox" id="monitorShowDisabled"> Mostrar desativados</label>
 </div>
+<details class="config-group">
+<summary>Parear Supervisório M79</summary>
+<p class="smallnote">Abra o Monitor USB do equipamento e cole a chave gerada para o mesmo serial em SENS → Supervisório → Gerar chave do ESP32.</p>
+<div class="actions">
+<label>Chave do ESP32 <input id="supervisorKey" type="password" maxlength="64" autocomplete="off" spellcheck="false"></label>
+<button type="button" id="supervisorPair">PAREAR SUPERVISÓRIO</button>
+</div>
+<div id="supervisorStatus" class="status" role="status">Aguardando chave.</div>
+</details>
 <div id="monitorStatus" class="status">Monitor liberado. Clique em ABRIR MONITOR quando quiser diagnosticar o SENS.</div>
 <details class="config-group" id="mqMonitor" hidden>
 <summary>Ajuste básico · Família MQ</summary>
@@ -2043,6 +2057,52 @@ $("connect").onclick=async()=>{
 };
 
 
+let supervisorReply=null;
+function readSupervisorReply(text){
+  if(!supervisorReply)return;
+  supervisorReply.buffer=(supervisorReply.buffer+text).slice(-2048);
+  const reply=supervisorReply.buffer.match(/(?:^|[\r\n])SENSSUP\|(OK|ERR)\|[^\r\n]+[\r\n]/);
+  if(reply)supervisorReply.finish(reply[1]==="OK");
+}
+$("supervisorPair").onclick=async()=>{
+  const field=$("supervisorKey"),button=$("supervisorPair");
+  const key=field.value.trim();
+  if(!/^[a-f0-9]{64}$/.test(key)){
+    setStatus("supervisorStatus","Cole a chave de 64 caracteres gerada pela M79.","warn");
+    return;
+  }
+  if(!monitorRunning||!monitorPort?.writable){
+    setStatus("supervisorStatus","Abra o Monitor SENS na porta USB do equipamento.","warn");
+    return;
+  }
+  button.disabled=true;
+  field.value="";
+  let writer;
+  const confirmation=new Promise(resolve=>{
+    const timer=setTimeout(()=>supervisorReply?.finish(null),8000);
+    supervisorReply={buffer:"",finish(result){
+      clearTimeout(timer);
+      supervisorReply=null;
+      resolve(result);
+    }};
+  });
+  try{
+    setStatus("supervisorStatus","Enviando a chave pelo USB...");
+    writer=monitorPort.writable.getWriter();
+    try{await writer.write(new TextEncoder().encode("@SENSSUP|KEY|"+key+"\n"));}
+    finally{writer.releaseLock();}
+    const result=await confirmation;
+    if(result===true)setStatus("supervisorStatus","Chave gravada. O ESP32 vai reiniciar. Configure o controle na M79.","ok");
+    else if(result===false)setStatus("supervisorStatus","O ESP32 recusou o pareamento. Confira o firmware e a chave.","err");
+    else setStatus("supervisorStatus","Sem confirmação do ESP32. Confira o firmware e a conexão USB.","warn");
+  }catch(_){
+    supervisorReply?.finish(null);
+    setStatus("supervisorStatus","Não foi possível enviar a chave pela porta USB.","err");
+  }finally{
+    button.disabled=false;
+  }
+};
+
 $("monitorOpen").onclick=async()=>{
   if(monitorRunning) return;
   try{
@@ -2074,7 +2134,7 @@ $("monitorOpen").onclick=async()=>{
       while(monitorRunning){
         const {value,done}=await reader.read();
         if(done) break;
-        if(value) appendMonitor(value);
+        if(value){readSupervisorReply(value);appendMonitor(value);}
       }
     }catch(e){
       if(monitorRunning) setStatus("monitorStatus","Monitor interrompido: "+e.message,"warn");
