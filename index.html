@@ -208,6 +208,8 @@ details.config-group>summary{font-weight:800;color:#176b3a;cursor:pointer}
 <summary>Supervisório M79 · ESP32 clássico</summary>
 <p class="smallnote">A Saída 1 deste perfil usa GPIO26, ativo em nível alto. Antes de atualizar, confira se o pino está livre e mantenha a carga desconectada. Depois, pareie a placa no Monitor SENS.</p>
 <esp-web-install-button manifest="manifest-supervisorio-m79.json"><button slot="activate">ATUALIZAR PARA SUPERVISÓRIO</button></esp-web-install-button>
+<esp-web-install-button manifest="manifest-supervisorio-m79-recuperar.json"><button slot="activate">RECUPERAR BOOT DO SUPERVISÓRIO</button></esp-web-install-button>
+<p class="smallnote">Para recuperar de “invalid header”, use Recuperar boot e deixe “Erase device” desmarcado. A recuperação grava bootloader, partições e firmware em endereços separados, preservando os setores de configuração que ainda existirem.</p>
 </details>
 <div style="margin-top:8px;font-size:.88rem;line-height:1.35">
   <strong>ATUALIZAR — PRESERVAR DADOS:</strong> mantém NVS/identidade do equipamento
