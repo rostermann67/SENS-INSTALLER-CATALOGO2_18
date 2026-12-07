@@ -317,7 +317,13 @@ function readEnrollment(){
   try{
     const data=JSON.parse(decodeURIComponent(location.hash.slice(6)));
     if(typeof data.web==="string"&&/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(data.web)&&
-      /^[a-f0-9]{64}$/.test(data.token))return data;
+      /^[a-f0-9]{64}$/.test(data.token)){
+      if(data.nome!==undefined||data.serial!==undefined){
+        if(typeof data.nome!=="string"||!data.nome.trim()||/[|\x00-\x1f]/.test(data.nome)||
+           typeof data.serial!=="string"||!/^[A-Z0-9-]{1,64}$/.test(data.serial))return null;
+      }
+      return data;
+    }
   }catch(_){}
   return null;
 }
@@ -1494,6 +1500,10 @@ function saveConfig(){
   applyConverterProfile();
   const name=$("name").value.trim(),serial=$("serial").value.trim();
   if(!name||!serial){alert("Preencha Nome e Serial.");return false;}
+  if(enrollment?.serial&&(name!==enrollment.nome||serial!==enrollment.serial||$("platformUrl").value.trim()!==enrollment.web)){
+    setStatus("saved","A identidade ou a URL diverge do vínculo. Reabra o Gravador pelo menu Supervisório.","err");
+    return false;
+  }
   if(!validSerial(serial)){alert("No Serial use apenas letras, números e hífen.");return false;}
   if(!validateRtcResources() || !validateInstanceResources())return false;
   const c={nextFlowId,nextMqId,nextDhtId,yfSlots:[...yfSlots],yfEnabled:$("s_yfs201").checked,yfCount:Number($("yf_count").value),yfDefaultModel:$("yf_model").value,name,serial,project:$("project").value.trim(),location:$("location").value.trim(),platformUrl:$("platformUrl").value.trim(),
@@ -2015,6 +2025,7 @@ $("apply").onclick=async()=>{
       },8000).catch(()=>false);
       if(linked){
         enrollment=null;
+        for(const id of ["name","serial","platformUrl"])$(id).readOnly=false;
         history.replaceState(null,"",location.pathname+location.search);
       }
     }
@@ -2340,11 +2351,22 @@ yfEmptySlotConfigs=yfAllSlots().map(genForm);
 for(let i=0;i<8;i++)configureGenericLayeredUI(i);
 const c=getSaved();
 updateCatalogStates();
-if(c){restoreFull(c);setStatus("saved",`Guardado nesta versão do Installer:\nNome: ${c.name}\nSerial: ${c.serial}\nPapel: ${c.role||"NORMAL"}\nIntervalo: ${c.sendSec||60}s`,"ok");}
+const mesmoEquipamento=!enrollment?.serial||
+  (c?.serial===enrollment.serial&&c?.platformUrl?.replace(/\/$/,"")===enrollment.web);
+if(c&&mesmoEquipamento){restoreFull(c);setStatus("saved",`Guardado nesta versão do Installer:\nNome: ${c.name}\nSerial: ${c.serial}\nPapel: ${c.role||"NORMAL"}\nIntervalo: ${c.sendSec||60}s`,"ok");}
 else{setStatus("saved","Nova versão: nenhum preenchimento anterior foi importado. Configure este equipamento e clique em GUARDAR CONFIGURAÇÃO.");}
 if(enrollment){
   $("platformUrl").value=enrollment.web;
-  setStatus("saved","Gravador vinculado à plataforma. O vínculo será enviado junto com a configuração.","ok");
+  if(enrollment.serial){
+    $("name").value=enrollment.nome;
+    $("serial").value=enrollment.serial;
+    for(const id of ["name","serial","platformUrl"])$(id).readOnly=true;
+    const sensores=c&&mesmoEquipamento?"Confira os sensores e pinos já guardados.":"Selecione os sensores e confira os pinos deste equipamento.";
+    setStatus("saved",`Vínculo preparado para ${enrollment.nome} · ${enrollment.serial}.
+${sensores} Com o firmware instalado, vá direto à Etapa 3. A configuração será guardada ao gravar.`,"ok");
+  }else{
+    setStatus("saved","Gravador vinculado à plataforma. O vínculo será enviado junto com a configuração.","ok");
+  }
 }
 renderYFInstances();renderMQInstances();renderDhtInstances();refreshYFCatalogUI();
 Array.from({length:8},(_,i)=>i).forEach(i=>$(`g${i}_if`).dispatchEvent(new Event("change")));
