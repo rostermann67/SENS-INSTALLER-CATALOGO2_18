@@ -207,7 +207,15 @@ details.config-group>summary{font-weight:800;color:#176b3a;cursor:pointer}
 <details class="config-group">
 <summary>Supervisório M79 · ESP32 clássico</summary>
 <p class="smallnote">O firmware de instalação já inclui o Supervisório. Para vincular automaticamente uma placa, abra o Gravador pelo menu SENS → Supervisório → Abrir Gravador vinculado, na planilha.</p>
-<p class="smallnote">A Saída 1 usa GPIO26, ativo em nível alto, quando o pino estiver livre. A carga só pode ser acionada depois da habilitação de uma regra na plataforma.</p>
+<p class="smallnote">No firmware padrão, a Saída 1 usa GPIO26 em nível alto quando o pino estiver livre. O acionamento depende de uma regra habilitada na plataforma.</p>
+<details class="config-group">
+<summary>Firmware para módulo de 4 relés</summary>
+<p class="smallnote">Saídas 1–4: GPIO26, GPIO25, GPIO27 e GPIO14. Selecione a polaridade da placa de relés. Na atualização de um ESP32 já configurado, deixe “Erase device” desmarcado. Faça o primeiro teste com a carga final desconectada.</p>
+<div class="actions">
+<esp-web-install-button manifest="manifest-supervisorio-rele-ativo-alto.json"><button slot="activate">GRAVAR 4 RELÉS · ATIVO ALTO</button></esp-web-install-button>
+<esp-web-install-button manifest="manifest-supervisorio-rele-ativo-baixo.json"><button slot="activate">GRAVAR 4 RELÉS · ATIVO BAIXO</button></esp-web-install-button>
+</div>
+</details>
 <esp-web-install-button manifest="manifest-supervisorio-m79-recuperar.json?v=sup-aquisicao"><button slot="activate">RECUPERAR BOOT</button></esp-web-install-button>
 <p class="smallnote">Para recuperar de “invalid header”, use Recuperar boot e deixe “Erase device” desmarcado.</p>
 <details class="config-group"><summary>Comparar leituras com o firmware anterior</summary>
