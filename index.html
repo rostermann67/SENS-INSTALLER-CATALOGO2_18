@@ -202,13 +202,13 @@ details.config-group>summary{font-weight:800;color:#176b3a;cursor:pointer}
 <div class="step">ETAPA 2 — INSTALAÇÃO</div><h2>Instale o SENS</h2>
 <p class="note">O Wi‑Fi automático do ESP Web Tools está desativado nesta versão. Terminada a instalação, use a Etapa 3: ela grava automaticamente o Nome + Serial já salvos e, na mesma conexão USB, segue para a rede.</p>
 <div class="actions">
-<esp-web-install-button manifest="manifest-catalogo2-18-do-zero.json?v=tsl256x40"><button slot="activate">INSTALAR SENS DO ZERO</button></esp-web-install-button>
-<esp-web-install-button manifest="manifest-catalogo2-18-preservar.json?v=tsl256x40"><button slot="activate">ATUALIZAR — PRESERVAR DADOS</button></esp-web-install-button>
+<esp-web-install-button manifest="manifest-catalogo2-18-do-zero.json?v=sup-resposta"><button slot="activate">INSTALAR SENS DO ZERO</button></esp-web-install-button>
+<esp-web-install-button manifest="manifest-catalogo2-18-preservar.json?v=sup-resposta"><button slot="activate">ATUALIZAR — PRESERVAR DADOS</button></esp-web-install-button>
 <details class="config-group">
 <summary>Supervisório M79 · ESP32 clássico</summary>
 <p class="smallnote">O firmware de instalação já inclui o Supervisório. Para vincular automaticamente uma placa, abra o Gravador pelo menu SENS → Supervisório → Abrir Gravador vinculado, na planilha.</p>
 <p class="smallnote">A Saída 1 usa GPIO26, ativo em nível alto, quando o pino estiver livre. A carga só pode ser acionada depois da habilitação de uma regra na plataforma.</p>
-<esp-web-install-button manifest="manifest-supervisorio-m79-recuperar.json?v=tsl256x40"><button slot="activate">RECUPERAR BOOT</button></esp-web-install-button>
+<esp-web-install-button manifest="manifest-supervisorio-m79-recuperar.json?v=sup-resposta"><button slot="activate">RECUPERAR BOOT</button></esp-web-install-button>
 <p class="smallnote">Para recuperar de “invalid header”, use Recuperar boot e deixe “Erase device” desmarcado.</p>
 <details class="config-group"><summary>Comparar leituras com o firmware anterior</summary>
 <p class="smallnote">Para diagnosticar sensores, mantenha a carga desconectada e deixe “Erase device” desmarcado. Esta opção restaura a aplicação CATÁLOGO2.18 anterior ao Supervisório, preservando a configuração da placa.</p>
