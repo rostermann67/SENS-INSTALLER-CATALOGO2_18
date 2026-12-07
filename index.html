@@ -1762,6 +1762,19 @@ function equivalentConfig(wanted,readback){
   }
   return true;
 }
+function equivalentCorrection(wanted,readback){
+  const a=kvObj(wanted),b=kvObj(readback);
+  if(a.en!==b.en) return false;
+  const textual=["sid","qty","cid"];
+  for(const key of textual){
+    // O firmware preserva o campo vazio na NVS; ele é inerte com en=0.
+    if(a.en==="0"&&a[key]==="") continue;
+    if(a[key]!==b[key]) return false;
+  }
+  const numeric=sensConfigKeys(wanted).filter(key=>!textual.includes(key))
+    .map(key=>key+"="+a[key]).join(";");
+  return equivalentConfig(numeric,readback);
+}
 function genericReadback(readback){
   return kvObj(readback).flowwin===undefined ? readback+";flowwin=0" : readback;
 }
@@ -1862,7 +1875,8 @@ async function runFullConfigTransactionSerial(c,verifyName,verifySerial,serialTx
   const checks=[["Básico",basic,sec.B],["Avançado",adv,sec.A+Object.entries(catalogPinDefaults).filter(([key])=>kvObj(sec.A)[key]===undefined).map(([key,value])=>`;${key}=${value}`).join("")],...gs.map((g,i)=>["Customizado "+(i+1),g,sec["G"+i]]),["Correção 1",c1,sec.C0],["Correção 2",c2,sec.C1]];
   for(const [label,wanted,read] of checks){
     const isGeneric=label.startsWith("Customizado ");
-    const ok=isGeneric ? equivalentGeneric(wanted,read) : equivalentConfig(wanted,read);
+    const compare=isGeneric?equivalentGeneric:label.startsWith("Correção ")?equivalentCorrection:equivalentConfig;
+    const ok=compare(wanted,read);
     if(!ok){
       const a=kvObj(wanted),b=kvObj(read);
       const detail=isGeneric && String(a.en)==="0"
@@ -1871,7 +1885,7 @@ async function runFullConfigTransactionSerial(c,verifyName,verifySerial,serialTx
       throw new Error(`${label} divergiu da NVS. ${detail}`);
     }
   }
-  return {token,fp:commitOk.fp,basic,adv,g:gs,corr:[c1,c2],snapshot:sec};
+  return {token,fp:commitOk.fp,basic,adv,g:gs,corr:[sec.C0,sec.C1],snapshot:sec};
 }
 
 $("apply").onclick=async()=>{
