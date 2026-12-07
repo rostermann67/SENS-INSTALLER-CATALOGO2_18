@@ -20,7 +20,7 @@
           "offset": 57344
         },
         {
-          "path": "firmware-normal-m79/firmware.ino.bin",
+          "path": "firmware-normal-m79/firmware.ino.bin?v=tsl256x40",
           "offset": 65536
         }
       ],
