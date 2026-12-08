@@ -1,6 +1,6 @@
 {
   "name": "SENS M79 · 4 relés",
-  "version": "CATÁLOGO2.18 · Supervisório · ativo alto · HTTPS coordenado",
+  "version": "CATÁLOGO2.18 · Supervisório · ativo alto · HTTPS coordenado R2",
   "new_install_prompt_erase": true,
   "new_install_improv_wait_time": 0,
   "builds": [
@@ -20,7 +20,7 @@
           "offset": 57344
         },
         {
-          "path": "firmware-rele-m79/high/firmware.ino.bin?v=https-coordenado",
+          "path": "firmware-rele-m79/high/firmware.ino.bin?v=https-coordenado-r2",
           "offset": 65536
         }
       ],
