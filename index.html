@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SENS Installer NEXT — Distribuição CATÁLOGO2.18 | Firmware Rev.03U-CATALOGO2.18</title>
+<title>SENS Installer NEXT — CATÁLOGO2.18 · Gravador Web R01</title>
 <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
 <style>
 :root{font-family:Arial,sans-serif;color:#152019;background:#f4f6f5}
@@ -70,7 +70,7 @@ details.config-group>summary{font-weight:800;color:#176b3a;cursor:pointer}
 </style>
 </head>
 <body>
-<header><h1>SENS INSTALLER NEXT</h1><div>Instalação e configuração de equipamentos SENS</div><div style="margin-top:7px;font-size:.9rem;opacity:.9">Distribuição CATÁLOGO2.18 • Firmware SENS NEXT Universal Rev.03U-CATALOGO2.18</div></header>
+<header><h1>SENS INSTALLER NEXT</h1><div>Instalação e configuração de equipamentos SENS</div><div style="margin-top:7px;font-size:.9rem;opacity:.9">CATÁLOGO2.18 · Gravador Web R01 · 08/12/2026<br>Firmwares disponíveis do Supervisório · R5 e R4</div></header>
 <main>
 <section class="card" id="preconfigCard">
 <div class="step">ETAPA 1 — CONFIGURAÇÃO DO EQUIPAMENTO</div><h2>Configure o SENS antes de instalar</h2>
@@ -209,8 +209,8 @@ details.config-group>summary{font-weight:800;color:#176b3a;cursor:pointer}
 <p class="smallnote">O firmware de instalação já inclui o Supervisório. Para vincular automaticamente uma placa, abra o Gravador pelo menu SENS → Supervisório → Abrir Gravador vinculado, na planilha.</p>
 <p class="smallnote">No firmware padrão, a Saída 1 usa GPIO26 em nível alto quando o pino estiver livre. O acionamento depende de uma regra habilitada na plataforma.</p>
 <details class="config-group">
-<summary>Firmware para módulo de 4 relés</summary>
-<p class="smallnote"><b>R5 · Supervisório independente</b> — publique o receptor R01.6 antes de gravar. As quatro saídas enviam o estado no mesmo lote.</p>
+<summary>Firmware para 4 relés · R5 e R4 · ativo alto ou baixo</summary>
+<p class="smallnote"><b>R5 · Supervisório independente</b> — publique o receptor R01.6 ou posterior antes de gravar. As quatro saídas enviam o estado no mesmo lote.</p>
 <div class="actions">
 <esp-web-install-button manifest="manifest-supervisorio-r5-ativo-alto.json"><button slot="activate">GRAVAR R5 · 4 RELÉS · ATIVO ALTO</button></esp-web-install-button>
 <esp-web-install-button manifest="manifest-supervisorio-r5-ativo-baixo.json"><button slot="activate">GRAVAR R5 · 4 RELÉS · ATIVO BAIXO</button></esp-web-install-button>
@@ -218,8 +218,8 @@ details.config-group>summary{font-weight:800;color:#176b3a;cursor:pointer}
 <p class="smallnote"><b>R4 · Informes individuais</b></p>
 <p class="smallnote">Saídas 1–4: GPIO26, GPIO25, GPIO27 e GPIO14. Selecione a polaridade da placa de relés. Na atualização de um ESP32 já configurado, deixe “Erase device” desmarcado. Faça o primeiro teste com a carga final desconectada.</p>
 <div class="actions">
-<esp-web-install-button manifest="manifest-supervisorio-rele-ativo-alto.json?v=https-coordenado-r4"><button slot="activate">GRAVAR 4 RELÉS · ATIVO ALTO</button></esp-web-install-button>
-<esp-web-install-button manifest="manifest-supervisorio-rele-ativo-baixo.json?v=https-coordenado-r4"><button slot="activate">GRAVAR 4 RELÉS · ATIVO BAIXO</button></esp-web-install-button>
+<esp-web-install-button manifest="manifest-supervisorio-rele-ativo-alto.json?v=https-coordenado-r4"><button slot="activate">GRAVAR R4 · 4 RELÉS · ATIVO ALTO</button></esp-web-install-button>
+<esp-web-install-button manifest="manifest-supervisorio-rele-ativo-baixo.json?v=https-coordenado-r4"><button slot="activate">GRAVAR R4 · 4 RELÉS · ATIVO BAIXO</button></esp-web-install-button>
 </div>
 </details>
 <esp-web-install-button manifest="manifest-supervisorio-m79-recuperar.json?v=sup-aquisicao"><button slot="activate">RECUPERAR BOOT</button></esp-web-install-button>
