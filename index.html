@@ -195,7 +195,7 @@ details.config-group>summary{font-weight:800;color:#176b3a;cursor:pointer}
 <div id="pinWarnings" class="warn">Mapa ativo. Conflitos de GPIO dos customizados serão sinalizados.</div></details>
 <details id="customWiring" class="config-group" open><summary>SENSORES CUSTOMIZADOS — 8 instâncias configuráveis</summary><p class="smallnote"><b>GENERIC_SENSOR V1 + NTC Beta — formulário por interface:</b> configure sensores que não existem no catálogo usando motores já incorporados ao firmware. Selecione a interface para exibir somente os parâmetros correspondentes. O firmware não identifica o sensor pelo nome/modelo.</p><p class="smallnote">Os sensores das famílias YF e MQ são configurados no catálogo. Desativar uma unidade preserva os parâmetros para reativação.</p><div id="genericSlots"></div></details>
 <details class="config-group"><summary>Correção metrológica — y = a × x + b</summary><p class="smallnote">2 correções metrológicas disponíveis. Escolha o sensor/canal habilitado e depois a grandeza. Vale para sensores nativos e customizados. Linhas OFF e vazias são ignoradas.<br><b>Separador decimal:</b> use ponto (.) nos coeficientes, por exemplo <b>a = 1.0234</b> e <b>b = -12.5</b>. Não use vírgula.</p><div id="correctionSlots"></div></details>
-<div class="actions"><button id="save">GUARDAR CONFIGURAÇÃO</button><button id="newConfig" type="button">NOVA CONFIGURAÇÃO / LIMPAR CAMPOS</button></div><div id="saved" class="status">Preencha e guarde a configuração antes da instalação.</div>
+<div class="actions"><button id="readDeviceBasics" type="button">LER DADOS DO ESP32</button><button id="save">GUARDAR CONFIGURAÇÃO</button><button id="newConfig" type="button">NOVA CONFIGURAÇÃO / LIMPAR CAMPOS</button></div><div id="saved" class="status">Preencha e guarde a configuração antes da instalação.</div>
 </section>
 
 <section class="card">
@@ -1561,6 +1561,49 @@ async function rtcAction(setClock=false){
 $("rtcCheck").onclick=()=>rtcAction(false);
 $("rtcSet").onclick=()=>rtcAction(true);
 
+async function readDeviceBasics(){
+  if(rtcBusy||improv||port||monitorRunning){
+    setStatus("saved","Conclua a operação serial atual e feche o monitor antes de ler a placa.","warn");
+    return;
+  }
+  if(!("serial" in navigator)){
+    setStatus("saved","Use Chrome ou Edge com Web Serial no computador.","err");
+    return;
+  }
+  rtcBusy=true;
+  const controls=["readDeviceBasics","rtcCheck","rtcSet","apply","wifiStart","connect","rescan","monitorOpen"]
+    .map(id=>[$(id),$(id).disabled]);
+  controls.forEach(([el])=>el.disabled=true);
+  let client;
+  try{
+    const device=await navigator.serial.requestPort();
+    client=new SensImprov(device,console.log);
+    await client.open();
+    await new Promise(r=>setTimeout(r,2400));
+    await client.initialize();
+    const [name,serial]=await client.sensGetIdentity();
+    if(enrollment?.serial && serial!==enrollment.serial)throw new Error("A placa conectada tem outro serial.");
+    const selected=$("serial").value.trim();
+    if(selected && selected!==serial && !confirm("A placa conectada tem outro serial. Preencher com os dados desta placa?"))return;
+    const runtime=parseRuntime(await client.sensGetConfig());
+    if(!name||!serial||!Object.hasOwn(runtime,"url"))throw new Error("A configuração básica da placa não pôde ser lida.");
+    if(!enrollment?.serial){
+      $("name").value=name;
+      $("serial").value=serial;
+    }
+    for(const [id,value] of [["project",runtime.project],["location",runtime.location],["platformUrl",runtime.url]]){
+      if(value&&!$(id).readOnly)$(id).value=value;
+    }
+    setStatus("saved","Dados básicos lidos do ESP32. Confira os campos e os sensores antes de guardar a configuração.","ok");
+  }catch(e){
+    setStatus("saved","Leitura do ESP32: "+(e.message||String(e)),"err");
+  }finally{
+    try{if(client)await client.close();}
+    finally{rtcBusy=false;controls.forEach(([el,disabled])=>el.disabled=disabled);}
+  }
+}
+$("readDeviceBasics").onclick=readDeviceBasics;
+
 $("save").onclick=saveConfig;
 $("newConfig").onclick=()=>{if(confirm("Limpar a configuração guardada nesta versão e iniciar um novo equipamento?"))clearNewConfig();};
 
@@ -2357,6 +2400,9 @@ if(c&&mesmoEquipamento){restoreFull(c);setStatus("saved",`Guardado nesta versão
 else{setStatus("saved","Nova versão: nenhum preenchimento anterior foi importado. Configure este equipamento e clique em GUARDAR CONFIGURAÇÃO.");}
 if(enrollment){
   $("platformUrl").value=enrollment.web;
+  for(const id of ["project","location"]){
+    if(!$(id).value.trim()&&typeof enrollment[id]==="string")$(id).value=enrollment[id];
+  }
   if(enrollment.serial){
     $("name").value=enrollment.nome;
     $("serial").value=enrollment.serial;
