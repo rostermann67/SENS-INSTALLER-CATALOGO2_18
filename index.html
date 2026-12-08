@@ -210,6 +210,12 @@ details.config-group>summary{font-weight:800;color:#176b3a;cursor:pointer}
 <p class="smallnote">No firmware padrão, a Saída 1 usa GPIO26 em nível alto quando o pino estiver livre. O acionamento depende de uma regra habilitada na plataforma.</p>
 <details class="config-group">
 <summary>Firmware para módulo de 4 relés</summary>
+<p class="smallnote"><b>R5 · Supervisório independente</b> — publique o receptor R01.6 antes de gravar. As quatro saídas enviam o estado no mesmo lote.</p>
+<div class="actions">
+<esp-web-install-button manifest="manifest-supervisorio-r5-ativo-alto.json"><button slot="activate">GRAVAR R5 · 4 RELÉS · ATIVO ALTO</button></esp-web-install-button>
+<esp-web-install-button manifest="manifest-supervisorio-r5-ativo-baixo.json"><button slot="activate">GRAVAR R5 · 4 RELÉS · ATIVO BAIXO</button></esp-web-install-button>
+</div>
+<p class="smallnote"><b>R4 · Informes individuais</b></p>
 <p class="smallnote">Saídas 1–4: GPIO26, GPIO25, GPIO27 e GPIO14. Selecione a polaridade da placa de relés. Na atualização de um ESP32 já configurado, deixe “Erase device” desmarcado. Faça o primeiro teste com a carga final desconectada.</p>
 <div class="actions">
 <esp-web-install-button manifest="manifest-supervisorio-rele-ativo-alto.json?v=https-coordenado-r4"><button slot="activate">GRAVAR 4 RELÉS · ATIVO ALTO</button></esp-web-install-button>
